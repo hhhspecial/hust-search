@@ -3,6 +3,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from scrapy.exceptions import DropItem
+
 from hust_crawler.hashing import content_hash
 from hust_crawler.pipelines import RawJsonlPipeline
 from hust_crawler.urlnorm import normalize
@@ -38,6 +40,11 @@ class HashTest(unittest.TestCase):
         self.assertEqual(content_hash(a, "html"), content_hash(b, "html"))
         c = page.replace(b"Tin", b"Tin khac") % (b"aaa111", b"tok1", b"anh 1")
         self.assertNotEqual(content_hash(a, "html"), content_hash(c, "html"))
+
+    def test_class_containing_slideshow_word_is_not_dropped(self):
+        page = b'<html><body class="front page-slideshow"><p>%s</p><div class="slideshow-news">%s</div></body></html>'
+        self.assertNotEqual(content_hash(page % (b"Tin A", b"x"), "html"), content_hash(page % (b"Tin B", b"x"), "html"))
+        self.assertNotEqual(content_hash(page % (b"a", b"Tin 1"), "html"), content_hash(page % (b"a", b"Tin 2"), "html"))
 
     def test_aspnet_viewstate_and_captcha_ignored(self):
         page = (b'<html><body>Dang nhap<input type="hidden" name="__VIEWSTATE" value="%s">'
@@ -94,6 +101,48 @@ class PipelineTest(unittest.TestCase):
             self.assertEqual(self.run_once(d, [self.item("a", "1", ["b"])]), ["unchanged"])
             self.assertEqual(self.read(Path(d) / "links.jsonl"),
                              [{"source": "a", "target": "b", "anchor": "a"}])
+
+    def test_unseen_pages_keep_their_edges_and_row(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.run_once(d, [self.item("a", "1", ["b"]), self.item("c", "1", ["a"])])
+            self.run_once(d, [self.item("a", "1", ["b"])])  # c không được gặp lần này
+            edges = self.read(Path(d) / "links.jsonl")
+            self.assertEqual({(e["source"], e["target"]) for e in edges}, {("a", "b"), ("c", "a")})
+            self.assertEqual({r["url"] for r in self.read(Path(d) / "raw.jsonl")}, {"a", "c"})
+
+    def test_corrupt_line_in_old_raw_is_skipped(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.run_once(d, [self.item("a", "1")])
+            raw = Path(d) / "raw.jsonl"
+            raw.write_text(raw.read_text(encoding="utf-8") + '{"url": "b", "ha\n\n', encoding="utf-8")
+            self.assertEqual(self.run_once(d, [self.item("a", "1"), self.item("b", "2")]), ["unchanged", "new"])
+
+    def test_checkpoint_writes_before_close(self):
+        with tempfile.TemporaryDirectory() as d:
+            pipe = RawJsonlPipeline(d)
+            pipe.CHECKPOINT_EVERY = 2
+            pipe.open_spider()
+            for url in ("a", "b"):
+                pipe.process_item(dict(self.item(url, "1", ["x"]), _body=b"x"))
+            # chưa close_spider (mô phỏng bị ngắt): dữ liệu đã nằm trên đĩa
+            self.assertEqual({r["url"] for r in self.read(Path(d) / "raw.jsonl")}, {"a", "b"})
+            self.assertEqual(len(self.read(Path(d) / "links.jsonl")), 2)
+
+    def test_duplicate_url_in_one_run_is_dropped(self):
+        with tempfile.TemporaryDirectory() as d:
+            pipe = RawJsonlPipeline(d)
+            pipe.open_spider()
+            pipe.process_item(dict(self.item("a", "1"), _body=b"x"))
+            with self.assertRaises(DropItem):
+                pipe.process_item(dict(self.item("a", "2"), _body=b"y"))
+
+    def test_output_uses_lf_and_leaves_no_tmp_files(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.run_once(d, [self.item("a", "1", ["b"])])
+            for name in ("raw.jsonl", "links.jsonl"):
+                self.assertNotIn(b"\r", (Path(d) / name).read_bytes())
+            self.assertEqual(list(Path(d).rglob("*.tmp")), [])
+            self.assertEqual([p.name for p in (Path(d) / "files").iterdir()], ["1.html"])
 
 
 if __name__ == "__main__":

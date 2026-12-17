@@ -25,7 +25,8 @@ def _strip_hidden(body):
     for el in doc.xpath("//input[@name='form_build_id' or @name='form_token'"
                         " or @name='__VIEWSTATE' or @name='__EVENTVALIDATION']"
                         "|//img[contains(@src, 'DXCache=')]"
-                        "|//*[contains(@class, 'slideshow')]"
+                        "|//*[contains(concat(' ', normalize-space(@class)), ' views_slideshow')"
+                        " or contains(concat(' ', normalize-space(@class)), ' views-slideshow')]"
                         "|//img[contains(@src, 'second=cronjobs')]"
                         "|//link[@rel='stylesheet']"):
         if el.getparent() is not None:

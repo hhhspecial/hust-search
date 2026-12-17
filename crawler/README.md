@@ -20,7 +20,7 @@ python -m venv .venv
 |---|---|
 | `data/raw.jsonl` | Mỗi `url` đúng một dòng (upsert). `status`: `new`, `updated` (hash đổi), `unchanged`. Trang không được gặp trong lần chạy này giữ nguyên dòng cũ |
 | `data/files/` | Tệp tải về, tên `<hash>.<type>` (html, pdf, doc, docx) |
-| `data/links.jsonl` | Cạnh `{source, target, anchor}` của các trang được gặp trong phiên chạy gần nhất |
+| `data/links.jsonl` | Cạnh `{source, target, anchor}`, sinh từ trường `links` của mọi bản ghi trong `raw.jsonl` nên luôn khớp với nó. `target` có thể không có trong `raw.jsonl` |
 
 Mẫu 20 dòng: `docs/sample/raw.jsonl`.
 
