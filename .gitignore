@@ -1,0 +1,12 @@
+data/
+index/
+models/
+target/
+.venv/
+__pycache__/
+*.class
+*.log
+.env
+.idea/
+.vscode/
+.DS_Store
