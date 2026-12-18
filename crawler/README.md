@@ -31,6 +31,12 @@ Mẫu 20 dòng: `docs/sample/raw.jsonl`.
 - Một số miền trả 429 khi bị crawl nhanh; tốc độ đã giảm (1 giây, 2 luồng mỗi miền) nhưng vẫn còn một số yêu cầu bị bỏ.
 - Dữ liệu lệch về `library.hust.edu.vn` khi crawl theo chiều rộng (khoảng 56% ở lần chạy 1.500 bản ghi).
 
+## Thay đổi trong `docs/contract.md` (cần cả nhóm biết)
+So với bản nháp ngày 17/12, ba mục đã được làm rõ:
+- `hash`: chỉ dùng để so sánh giữa các lần crawl của cùng một `url`. Không băm lại từ tệp trong `data/files/` (tệp lưu là bản gốc) và không dùng để so trùng giữa hai `url`.
+- `status`: `raw.jsonl` được upsert theo `url`. Trang không được gặp trong lần chạy này giữ nguyên dòng cũ, kể cả `status` và `crawled_at`. Chỉ `crawled_at` cho biết lần crawl gần nhất.
+- `links.jsonl`: sinh từ trường `links` của mọi bản ghi trong `raw.jsonl`, nên luôn khớp với nó. `target` có thể không có trong `raw.jsonl` (chuyển hướng http sang https, vượt độ sâu, bị `robots.txt` chặn).
+
 ## Kiểm thử
 ```
 cd crawler
