@@ -7,6 +7,7 @@ from scrapy.exceptions import DropItem
 
 from hust_crawler.hashing import content_hash
 from hust_crawler.pipelines import RawJsonlPipeline
+from hust_crawler.spiders.hust_spider import in_scope
 from hust_crawler.urlnorm import normalize
 
 
@@ -18,6 +19,23 @@ class UrlNormTest(unittest.TestCase):
     def test_invalid(self):
         for bad in ("mailto:a@b.c", "javascript:void(0)", "http://a.hust.edu.vn:abc/x", "http://[abc/"):
             self.assertIsNone(normalize(bad))
+
+
+class InScopeTest(unittest.TestCase):
+    def test_allows_hust_hosts(self):
+        for url in ("https://hust.edu.vn/a", "https://ctt.hust.edu.vn/b.pdf", "http://a.b.hust.edu.vn/c?id=1"):
+            self.assertTrue(in_scope(url), url)
+
+    def test_rejects_foreign_hosts(self):
+        for url in ("https://example.com/a", "https://evilhust.edu.vn/a", "https://hust.edu.vn.evil.com/a"):
+            self.assertFalse(in_scope(url), url)
+
+    def test_rejects_denied_host(self):
+        self.assertFalse(in_scope("https://csv.hust.edu.vn/a"))
+
+    def test_rejects_skipped_paths_extensions_and_queries(self):
+        for url in ("https://hust.edu.vn/admin/x", "https://hust.edu.vn/a.jpg", "https://hust.edu.vn/a?sort=1"):
+            self.assertFalse(in_scope(url), url)
 
 
 class HashTest(unittest.TestCase):
