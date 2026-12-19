@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" preserveAspectRatio="none" viewBox="0 0 1600 360" fill="none">
+ <defs>
+  <linearGradient id="horizon" x2="0" y2="1">
+   <stop stop-color="#fffcf7"/><stop offset="1" stop-color="#fbe3cd"/>
+  </linearGradient>
+  <linearGradient id="sun" x2="0" y2="1">
+   <stop stop-color="#ffdda3"/><stop offset="1" stop-color="#ffedcf"/>
+  </linearGradient>
+  <pattern id="glass" width="12" height="28" patternUnits="userSpaceOnUse">
+   <path fill="#c87763" d="M0 0h12v28H0z"/>
+   <path fill="#954044" d="M0 0h12v6H4v22H0z"/>
+   <path stroke="#f9c7a2" d="M0 0v28M0 10h12"/>
+  </pattern>
+  <pattern id="wing" width="54" height="35" patternUnits="userSpaceOnUse">
+   <path fill="#ffe3c6" d="M0 0h54v35H0z"/>
+   <path fill="#df8f70" d="M0 2h54v27H0z"/>
+   <path fill="#a74945" d="M4 4h43v22H4z"/>
+   <path fill="#bf6254" d="M7 9h40v17H7z"/>
+   <path stroke="#ffe6ca" stroke-width="1.5" d="M15 4v22M26 4v22M37 4v22M4 12h43"/>
+   <path fill="#ffebd5" d="M48 0h6v35h-6zM0 26h54v4H0z"/>
+   <path stroke="#b55e4c" d="M0 32h54"/>
+  </pattern>
+  <pattern id="slats" width="16" height="6" patternUnits="userSpaceOnUse">
+   <path fill="#eeaf8b" d="M0 0h16v6H0z"/><path stroke="#fce2bf" stroke-width="5" d="M3 0v6"/>
+   <path stroke="#b85949" stroke-width="2" d="M6 0v6"/>
+  </pattern>
+  <g id="bough" fill="currentColor">
+   <path d="M-52 6Q-64 3-55-6Q-66-10-54-17Q-56-28-41-26Q-45-38-29-35Q-29-46-16-42Q-7-54 5-43Q20-50 24-36Q40-42 39-29Q52-28 48-17Q65-14 54-4Q67 14 45 10Q34 19 22 11Q11 22-2 12Q-20 22-27 10Q-43 19-52 6Z"/>
+   <path d="M-51-25l-8 5 12 3-16 8 12 6-8 9 20 8 7-4 10 9 14-9 20 8 30-5 18-4-6-9 10-5-13-3 7-11-12 2-4-18-16 2-3-10-12 4-15-11-16 14-11-7-5 12-10-2z"/>
+  </g>
+  <g id="tree">
+   <use xlink:href="#bough" transform="translate(-26 -73) scale(.75 .97)"/>
+   <use xlink:href="#bough" transform="translate(32 -62) scale(.7 .9)"/>
+   <use xlink:href="#bough" transform="translate(6 -99) scale(.82 1.1)"/>
+   <path fill="#ffcc98" opacity=".5" d="M-60-94q3-14 17-15l-2 5 10-1-1 6-13-2zm28-29 12-12 3 2 7-9 17 1-11 3 2 4-14 3-7 6zm55 9 19 4 4 19-12-13-16 4 10-7zM-5-77l21-11-4 7 7 1-23 8-10-3zm48 5 20-8-2 6-14 6z"/>
+   <path fill="currentColor" d="M-5 0l4-64-26-29 26 19 6-47 1 54 36-26L6-58 7 0Z"/>
+   <path stroke="#ffdfb7" opacity=".65" stroke-width="1.4" d="M0-40l3-61M1-68l-30-24M1-59l35-29M-13-79l-2-19M17-72l30-5M2-83l19-22"/>
+  </g>
+  <g id="grove">
+   <use xlink:href="#tree" transform="translate(12 0) scale(.74 .86)"/>
+   <use xlink:href="#tree" transform="translate(88 0) scale(.95 1.15)"/>
+   <use xlink:href="#tree" transform="translate(173 0) scale(.91 .83)"/>
+   <use xlink:href="#tree" transform="translate(220 0) scale(.65 .9)"/>
+  </g>
+  <g id="side">
+   <path fill="#e59a7d" d="M140 338V217l466-41v161Z"/>
+   <g transform="matrix(1 -.085 0 1 106 216)">
+    <path fill="url(#wing)" d="M0 0h490v140H0z"/>
+    <path fill="url(#slats)" d="M114 0h36v123h-36zM331 0h36v140h-36z"/>
+    <path fill="#ffeacb" stroke="#cd775b" d="M-10-6h510v7H-10z"/>
+    <path stroke="#b65146" stroke-width="4" d="M0 3h490"/>
+   </g>
+   <path fill="#b75348" d="M582 320V180l50-26v166z"/>
+   <path fill="#fdd7ab" d="M579 180l53-29v9l-53 24z"/>
+   <path fill="url(#slats)" d="M590 183l38-16v140h-38Z"/>
+   <use xlink:href="#grove" transform="translate(59 329) scale(1.2 .8)" color="#d98366"/>
+   <use xlink:href="#grove" transform="translate(337 335) scale(1 .56)" color="#d8795c"/>
+   <use xlink:href="#tree" transform="translate(532 339) scale(.65 .62)" color="#b75346"/>
+   <use xlink:href="#tree" transform="translate(442 336) scale(.8 .82)" color="#bf5c4d"/>
+   <use xlink:href="#grove" transform="translate(149 358) scale(1.22 .68)" color="#a94340"/>
+   <use xlink:href="#grove" transform="translate(-83 362) scale(1.1 1.39)" color="#c55c49"/>
+   <use xlink:href="#tree" transform="translate(58 367) scale(1.65 1.38)" color="#99353a"/>
+   <path fill="#933637" d="M0 322l312 4 320 16 40 18H0Z"/>
+   <use xlink:href="#bough" transform="translate(342 348) scale(2 .55)" color="#983238"/>
+   <use xlink:href="#bough" transform="translate(487 350) scale(1.5 .47)" color="#a5403d"/>
+   <use xlink:href="#bough" transform="translate(582 351) scale(1 .36)" color="#bd5646"/>
+  </g>
+  <g id="pillar">
+   <path fill="#8c3635" d="M0 0h24v163H0Z"/>
+   <path fill="#fff0d7" d="M0 0h14v163H0Z"/>
+   <path fill="#f0b18a" d="M14 0h5v163h-5z"/>
+  </g>
+  <g id="bird" stroke="#c77960" stroke-linecap="round" stroke-width="2">
+   <path d="M0 0q10-1 16 7 5-12 16-13"/>
+  </g>
+ </defs>
+ <path fill="url(#horizon)" d="M0 0h1600v360H0z"/>
+ <circle cx="800" cy="227" r="160" fill="url(#sun)"/>
+ <g fill="#fce6d4">
+  <path d="M0 98h392q-14-11-62-9-42-31-91-14Q193 5 140 48q-33-19-64 17Q20 52 0 70ZM1600 130h-448q27-13 68-9 22-27 61-19 10-21 56-15 52-71 133-29 63-21 72 29l58-16Z"/>
+  <path d="M254 148h318q-29-11-56-8-21-25-58-17-31-36-80-4-32-6-60 17ZM1110 78h199l-50-8q-24-33-59-12-16-5-29 10Z"/>
+ </g>
+ <g stroke="#edc1a5"><path d="M280 106h147m-350 7h244m838 26h190m-56 7h238M462 158h118"/></g>
+ <use xlink:href="#bird" x="518" y="60"/>
+ <use xlink:href="#bird" transform="translate(565 82) scale(.6)"/>
+ <use xlink:href="#bird" transform="translate(476 93) scale(.7)"/>
+ <use xlink:href="#bird" transform="translate(1036 95) scale(.65)"/>
+ <use xlink:href="#bird" transform="translate(1067 66) scale(.85)"/>
+ <use xlink:href="#grove" transform="translate(0 297) scale(1.7 1.06)" color="#eeb496"/>
+ <use xlink:href="#grove" transform="translate(1560 306) scale(-1.5 .96)" color="#eeb496"/>
+ <path fill="#f8c396" d="M0 307h1600v53H0z"/>
+ <use xlink:href="#side"/>
+ <use xlink:href="#side" transform="translate(1600 0) scale(-1 1)"/>
+ <path stroke="#a14439" stroke-width="3" d="M800 120V18"/>
+ <path fill="#ce1f2c" d="M801 21c24-14 46 11 76-1v46c-30 12-52-13-76 1Z"/>
+ <path fill="#ffe389" d="m836 30 3.5 11h12l-9.6 7 3.6 11-9.5-7-9.5 7 3.6-11-9.6-7h12Z" transform="rotate(7 836 45)"/>
+ <path fill="#f9c190" d="M617 116h366v213H617z"/>
+ <path fill="#ab463b" d="M609 112h382v9H609zM621 128h358v199H621z"/>
+ <path fill="#fff0d5" stroke="#c7785a" d="M601 102h398v10H601Z"/>
+ <path fill="url(#glass)" d="M627 154h346v158H627z"/>
+ <path stroke="#ffcda2" stroke-width="4" d="M627 195h346M627 234h346M627 275h346"/>
+ <path fill="#ffe2ba" d="M617 121h366v35H617Z"/>
+ <text x="800" y="144" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="15" letter-spacing="1.4" fill="#a32b2c">ĐẠI HỌC BÁCH KHOA HÀ NỘI</text>
+ <path stroke="#8f3930" stroke-width="5" d="M617 157h366"/>
+ <use xlink:href="#pillar" x="617" y="159"/><use xlink:href="#pillar" x="674" y="159"/>
+ <use xlink:href="#pillar" x="731" y="159"/><use xlink:href="#pillar" x="788" y="159"/>
+ <use xlink:href="#pillar" x="845" y="159"/><use xlink:href="#pillar" x="902" y="159"/>
+ <use xlink:href="#pillar" x="959" y="159"/>
+ <path fill="#8a3132" d="M660 273h280v49H660z"/>
+ <path fill="url(#glass)" d="M684 282h232v39H684Z"/>
+ <path fill="#ffe2b9" d="M653 264h294v10H653zM675 274h12v48h-12zm75 0h12v48h-12zm88 0h12v48h-12zm75 0h12v48h-12z"/>
+ <path fill="#cf6a50" d="M659 274h282v5H659z"/>
+ <path fill="#ffe4be" d="M654 320h292l96 40H558z"/>
+ <path stroke="#c56a51" stroke-width="3" d="M654 322h292m-307 6h322m-339 7h356m-373 7h390m-409 8h428m-451 9h474"/>
+ <use xlink:href="#bough" transform="translate(613 331) scale(.96 .48)" color="#a53939"/>
+ <use xlink:href="#bough" transform="translate(989 331) scale(.96 .48)" color="#a53939"/>
+</svg>
