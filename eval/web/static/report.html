@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Báo cáo tổng hợp · HUST Search</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="icon" href="/mark.svg">
+  <script defer src="/metrics.js"></script>
+  <style>
+    main{width:min(100%,960px);margin:auto}
+    h2{margin:1.6em 0 .4em}
+    h3{margin-bottom:.4em}
+    p,li{color:#423e40;line-height:1.7}
+    li{margin-bottom:.65em}
+    code{overflow-wrap:anywhere}
+    @media print{header,footer{display:none}h2,h3{break-after:avoid}tr{break-inside:avoid}.action{display:none}.table{overflow:visible}.inner main{padding:0}body{background:white;font-size:11pt}}
+  </style>
+</head>
+<body class="inner">
+<header>
+  <a class="brand" href="/"><img src="/mark.svg" width="38" height="42" alt=""><span>HUST <b>Search</b></span></a>
+  <nav aria-label="Chính">
+    <a href="/">Tìm kiếm</a><a href="/?map">Đánh giá MAP</a>
+    <a href="/report" aria-current="page">Báo cáo</a><a href="/slides">Slide</a>
+  </nav>
+</header>
+<main>
+  <h1>Tìm kiếm thông tin trên các website của Đại học Bách khoa Hà Nội</h1>
+  <p>Báo cáo tổng hợp của học phần Tìm kiếm thông tin</p>
+  <h2>1. Mục tiêu và phạm vi</h2>
+  <p>HUST Search giúp sinh viên tra cứu tài liệu trên hust.edu.vn và các tên miền con từ một ô tìm kiếm. Hệ thống cần đưa các trang liên quan lên đầu danh sách để người dùng ít phải chuyển trang. Nhóm đánh giá mục tiêu này bằng vị trí của những tài liệu mà người đánh giá xác định là phù hợp với từng truy vấn.</p>
+  <h2>2. Kiến trúc theo quy ước của nhóm</h2>
+  <p>Mỗi URL đã chuẩn hóa là khóa nhận diện một tài liệu. Việc giữ nguyên khóa này khi chuyển dữ liệu giữa các thành phần giúp đối chiếu kết quả tìm kiếm với nhãn liên quan.</p>
+  <ol>
+    <li><b>Thu thập.</b> Scrapy đọc quy tắc robots.txt và tải nội dung. Crawler lưu trạng thái cập nhật theo URL trong <code>raw.jsonl</code> và ghi các liên kết giữa trang nguồn và trang đích vào <code>links.jsonl</code>.</li>
+    <li><b>Xử lý.</b> Trafilatura trích nội dung HTML, còn Apache Tika đọc tệp tài liệu. Bước xử lý loại văn bản trùng, gom chữ của các liên kết trỏ đến từng URL rồi ghi tiêu đề, nội dung và văn bản liên kết vào <code>pages.jsonl</code>.</li>
+    <li><b>Lập chỉ mục.</b> Thiết kế sử dụng VnCoreNLP để tách từ tiếng Việt và Lucene để lập chỉ mục. Các trường <code>title_raw</code> và <code>body_raw</code> giữ văn bản theo âm tiết để hỗ trợ truy vấn nguyên cụm.</li>
+    <li><b>Truy vấn.</b> Phần tìm kiếm chịu trách nhiệm xếp hạng. Hàm <code>search(query, page, size)</code> trả tổng số kết quả, đề xuất sửa lỗi và danh sách tài liệu theo thứ tự điểm. Hàm <code>suggest(prefix)</code> cung cấp gợi ý khi người dùng nhập từ khóa.</li>
+    <li><b>Web và đánh giá.</b> FastAPI chuyển tiếp truy vấn đến dịch vụ tìm kiếm. Giao diện giữ nguyên thứ tự trả về. Công cụ đo duyệt đủ các trang của cùng dịch vụ và đối chiếu URL với bộ nhãn độc lập.</li>
+  </ol>
+  <h2>3. Trải nghiệm tra cứu</h2>
+  <p>Khi người dùng nhập từ khóa, giao diện gửi phần đã gõ để lấy gợi ý. Người dùng có thể chọn gợi ý bằng bàn phím hoặc tìm trực tiếp. Nếu dịch vụ đề xuất sửa từ khóa, giao diện hiển thị một liên kết để người dùng quyết định tìm lại.</p>
+  <p>Mỗi trang có tối đa mười kết quả. Tiêu đề dẫn đến tài liệu nguồn, còn URL và đoạn trích giúp người dùng cân nhắc trước khi mở. Khi dịch vụ gặp lỗi, giao diện báo lỗi riêng để người dùng phân biệt với truy vấn có số kết quả bằng không.</p>
+  <h2 id="map">4. Đánh giá thứ hạng</h2>
+  <p>Với một truy vấn, gọi R là số URL liên quan trong bộ nhãn và kᵢ là hạng đầu tiên của URL liên quan thứ i tìm thấy. Độ chính xác tại hạng kᵢ bằng i/kᵢ. AP bằng tổng các giá trị này chia cho R. Một URL lặp lại vẫn chiếm vị trí trong danh sách nhưng chỉ đóng góp điểm ở lần đầu.</p>
+  <p>Tài liệu liên quan không tìm thấy vẫn nằm trong mẫu số. Nếu truy vấn có nhãn và không có kết quả thì AP bằng 0. MAP là trung bình cộng AP của tất cả truy vấn, nên mỗi truy vấn có trọng số như nhau.</p>
+  <h2>5. Kết quả đo và giới hạn</h2>
+  <div id="measure" aria-live="polite"></div>
+  <p>Chọn tên truy vấn trong bảng để xem thứ tự tìm kiếm. Khi AP thấp, cần kiểm tra các hạng đứng trước tài liệu phù hợp đầu tiên và xác định URL liên quan nào bị bỏ sót. Bộ nhãn thiếu có thể khiến tài liệu phù hợp bị tính là không liên quan.</p>
+  <p>Để so sánh hai cách xếp hạng, nhóm cần giữ nguyên chỉ mục và bộ nhãn, lưu phiên bản mã nguồn cùng CSV của mỗi lần chạy và đối chiếu cả AP từng truy vấn lẫn MAP. Quy ước dữ liệu nằm trong <code>docs/contract.md</code>. Hướng dẫn tái lập phép đo nằm trong <code>eval/README.md</code>.</p>
+</main>
+<footer><a href="/">← Tìm kiếm</a><a href="/slides">Xem slide →</a></footer>
+</body>
+</html>

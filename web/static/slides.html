@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trình chiếu · HUST Search</title>
+  <link rel="icon" href="/mark.svg">
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/metrics.js"></script>
+  <style>
+    body{font-size:clamp(18px,2.3vw,36px)}
+    section{flex:1;display:flex;flex-direction:column;justify-content:center;padding:6vh 10vw}
+    h1,h2{font-size:clamp(35px,4.8vw,82px);line-height:1.14;letter-spacing:-.04em;margin:0 0 .55em}
+    p{margin:.4em 0;max-width:48em;color:#4e4545}
+    section:first-child{text-align:center;background:url('/campus.svg') center bottom / max(850px,100%) min(36vh,370px) no-repeat;padding-bottom:38vh}
+    section:first-child p{margin:0 auto}
+    section:first-child h1{font-size:clamp(48px,8vw,134px);margin:0 0 .2em}
+    section:nth-child(4){background:#8f1729;color:white}
+    section:nth-child(4) p{color:#fff5e7}
+    td,th{font-size:clamp(14px,2vw,32px);padding:.48em .3em}
+    footer{padding:10px 5%;gap:10px}
+    footer div{display:flex;align-items:center;gap:14px}
+    button{padding:9px 18px;font-size:14px}
+    button:disabled{background:#eee9e5;color:#777;cursor:default}
+    @media(max-width:650px){section{padding:5vw}footer{padding:10px 4%}footer div{gap:7px}button{padding:8px 12px}}
+    @page{size:320mm 180mm;margin:0}
+    @media print{
+      .action{display:none}
+      body{display:block;print-color-adjust:exact}
+      section,section[hidden]{display:flex!important;height:100vh;break-after:page}
+      footer{display:none}
+    }
+  </style>
+</head>
+<body>
+<section>
+  <h1>HUST <em>Search</em></h1>
+  <p>Tìm kiếm thông tin trên các website của Đại học Bách khoa Hà Nội</p>
+</section>
+<section>
+  <h2>Sinh viên cần tìm đúng trang trong trường</h2>
+  <p>Thông tin học tập có thể nằm ở trang chính hoặc ở một trong nhiều trang của các đơn vị trực thuộc.</p>
+  <p>HUST Search cho phép tra cứu trên miền <em>hust.edu.vn</em> và các miền con. Vị trí của tài liệu liên quan cho biết người dùng cần xem qua bao nhiêu kết quả để tìm được thông tin.</p>
+</section>
+<section>
+  <h2>Thu thập và xử lý tài liệu</h2>
+  <p>Scrapy thu thập trang và tệp theo quy tắc robots.txt. Mỗi URL có trạng thái cập nhật riêng để nhóm theo dõi thay đổi giữa các lần thu thập.</p>
+  <p>Trafilatura và Tika trích nội dung. Chữ trên các liên kết trỏ tới trang bổ sung ngữ cảnh cho tài liệu.</p>
+</section>
+<section>
+  <h2>Chỉ mục tiếng Việt và xếp hạng</h2>
+  <p>Thiết kế dùng VnCoreNLP để tách từ và Lucene để lập chỉ mục. Các trường văn bản gốc hỗ trợ tìm nguyên cụm.</p>
+  <p>Dịch vụ tìm kiếm quyết định tài liệu nào đứng trước. API web giữ nguyên thứ tự để kết quả hiển thị và phép đo cùng phản ánh cách xếp hạng đó.</p>
+</section>
+<section>
+  <h2>Tra cứu trên giao diện web</h2>
+  <p>Người dùng có thể chọn gợi ý khi đang gõ và tìm lại theo từ khóa mà dịch vụ đề xuất nếu có lỗi chính tả.</p>
+  <p>URL và đoạn trích giúp nhận biết trang phù hợp. Tiêu đề mở trực tiếp tài liệu nguồn.</p>
+  <p><a href="/" class="link" target="_blank" rel="noopener">Mở trang tìm kiếm →</a></p>
+</section>
+<section>
+  <h2>Độ chính xác trung bình của một truy vấn</h2>
+  <p>Khi gặp một URL liên quan lần đầu, nhóm tính tỷ lệ tài liệu liên quan khác nhau trong các kết quả từ đầu đến vị trí đó.</p>
+  <p>AP là tổng các tỷ lệ này chia cho số URL liên quan trong bộ nhãn. Vì vậy, tài liệu liên quan xuất hiện muộn hoặc bị bỏ sót đều làm giảm điểm.</p>
+</section>
+<section>
+  <h2>Kết quả đánh giá MAP</h2>
+  <div id="measure" data-compact aria-live="polite"></div>
+  <p>MAP là trung bình AP của các truy vấn. Khi so sánh cách xếp hạng, cần giữ nguyên bộ nhãn và chỉ mục.</p>
+  <p><a href="/?map" class="link">Xem bảng điểm từng truy vấn →</a></p>
+</section>
+<footer>
+  <a href="/">HUST Search</a>
+  <div><button id="prev">Trước</button><span aria-live="polite"></span><button id="next">Tiếp</button></div>
+</footer>
+<script>
+  const slides = document.querySelectorAll("section");
+  const prev = document.querySelector("#prev");
+  const next = document.querySelector("#next");
+  let current;
+  function show() {
+    current = Math.max(1, Math.min(slides.length, parseInt(location.hash.slice(1), 10) || 1));
+    slides.forEach((slide, i) => slide.hidden = i + 1 !== current);
+    document.querySelector("footer span").textContent = current + " / " + slides.length;
+    prev.disabled = current === 1;
+    next.disabled = current === slides.length;
+  }
+  prev.onclick = () => location.hash = current - 1;
+  next.onclick = () => location.hash = current + 1;
+  window.onhashchange = show;
+  window.onkeydown = event => {
+    if (event.key === "ArrowRight") next.click();
+    if (event.key === "ArrowLeft") prev.click();
+  };
+  show();
+</script>
+</body>
+</html>
