@@ -2,15 +2,18 @@ package edu.hust.search.indexer;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import edu.hust.search.analyzer.HustIndexAnalyzer;
 import edu.hust.search.analyzer.VietnameseText;
-import edu.hust.search.analyzer.VietnameseLuceneAnalyzer;
+import org.apache.lucene.analysis.Analyzer;
 import org.apache.lucene.document.Document;
 import org.apache.lucene.document.Field;
 import org.apache.lucene.document.StringField;
 import org.apache.lucene.document.TextField;
 import org.apache.lucene.index.IndexWriter;
 import org.apache.lucene.index.IndexWriterConfig;
+import org.apache.lucene.index.Term;
 import org.apache.lucene.store.FSDirectory;
+
 import java.io.BufferedReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -20,54 +23,70 @@ import java.nio.file.Path;
 public final class Indexer {
     private static final ObjectMapper JSON = new ObjectMapper();
     private Indexer() {}
+
     public static void main(String[] args) throws Exception {
         Path input = Path.of(args.length > 0 ? args[0] : "data/pages.jsonl");
         Path output = Path.of(args.length > 1 ? args[1] : "index");
         Path vnCoreJar = Path.of(System.getenv().getOrDefault("VNCORENLP_JAR", "VnCoreNLP-1.2.jar"));
+        long count = build(input, output, vnCoreJar);
+        System.out.println("Indexed " + count + " pages into " + output.toAbsolutePath());
+    }
+
+    /** Public entry point so integration tests and the team runner can supply explicit paths. */
+    public static long build(Path input, Path output, Path vnCoreJar) throws Exception {
         Files.createDirectories(output);
+        long count = 0;
+        long suspiciousEncoding = 0;
         try (VietnameseText vietnamese = new VietnameseText(vnCoreJar);
-             VietnameseLuceneAnalyzer analyzer = new VietnameseLuceneAnalyzer();
+             Analyzer analyzer = HustIndexAnalyzer.create();
              FSDirectory directory = FSDirectory.open(output);
              IndexWriter writer = new IndexWriter(directory, new IndexWriterConfig(analyzer));
              BufferedReader reader = Files.newBufferedReader(input, StandardCharsets.UTF_8)) {
-            String line; long count = 0; long suspiciousEncoding = 0; int lineNo = 0;
+            String line;
+            int lineNo = 0;
             while ((line = reader.readLine()) != null) {
                 lineNo++;
                 if (line.isBlank()) continue;
                 JsonNode row;
-                try { row = JSON.readTree(line); }
-                catch (Exception e) { throw new IllegalArgumentException("Invalid JSON at line " + lineNo, e); }
+                try {
+                    row = JSON.readTree(line);
+                } catch (Exception e) {
+                    throw new IllegalArgumentException("Invalid JSON at line " + lineNo, e);
+                }
                 String url = text(row, "url");
                 if (url.isBlank()) throw new IllegalArgumentException("Missing url at line " + lineNo);
-                Document doc = new Document();
-                doc.add(new StringField("url", url, Field.Store.YES));
+
                 String title = text(row, "title");
                 String body = text(row, "body");
-                if (looksMojibake(title) || looksMojibake(body) || looksMojibake(anchors(row.path("anchor"))))
-                    suspiciousEncoding++;
+                String anchor = anchors(row.path("anchor"));
+                if (looksMojibake(title) || looksMojibake(body) || looksMojibake(anchor)) suspiciousEncoding++;
+
+                Document doc = new Document();
+                doc.add(new StringField("url", url, Field.Store.YES));
                 addText(doc, "title", vietnamese.segment(title));
                 addText(doc, "body", vietnamese.segment(body));
-                addText(doc, "anchor", vietnamese.segment(anchors(row.path("anchor"))));
-                // Raw syllable text is indexed with StandardAnalyzer-compatible tokens
-                // through field-specific query analysis downstream, and retained verbatim.
+                addText(doc, "anchor", vietnamese.segment(anchor));
                 doc.add(new TextField("title_raw", title, Field.Store.YES));
                 doc.add(new TextField("body_raw", body, Field.Store.YES));
-                writer.updateDocument(new org.apache.lucene.index.Term("url", url), doc);
+                writer.updateDocument(new Term("url", url), doc);
                 count++;
             }
             writer.commit();
-            System.out.println("Indexed " + count + " pages into " + output.toAbsolutePath());
-            if (suspiciousEncoding > 0)
-                System.err.println("Warning: " + suspiciousEncoding + " pages contain likely UTF-8 mojibake (Ã/áº). Check pages.jsonl encoding.");
         }
+        if (suspiciousEncoding > 0)
+            System.err.println("Warning: " + suspiciousEncoding + " pages contain likely UTF-8 mojibake. Check pages.jsonl encoding.");
+        return count;
     }
+
     private static void addText(Document doc, String field, String value) {
         if (!value.isBlank()) doc.add(new TextField(field, value, Field.Store.YES));
     }
+
     private static String text(JsonNode node, String key) {
         JsonNode value = node.path(key);
         return value.isTextual() ? VietnameseText.normalize(value.asText()) : "";
     }
+
     private static String anchors(JsonNode node) {
         if (!node.isArray()) return "";
         StringBuilder result = new StringBuilder();
@@ -77,6 +96,7 @@ public final class Indexer {
         }
         return result.toString();
     }
+
     private static boolean looksMojibake(String value) {
         for (int i = 0; i + 1 < value.length(); i++) {
             int first = value.charAt(i), second = value.charAt(i + 1);
