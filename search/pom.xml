@@ -5,12 +5,11 @@
   <modelVersion>4.0.0</modelVersion>
 
   <!--
-    TẠM THỜI: repo chưa có pom.xml gốc cho analyzer/indexer (người 3 phụ trách).
-    Module này tự build độc lập và lấy thẳng mã nguồn ../analyzer và ../indexer
-    qua build-helper-maven-plugin. Khi người 3 đẩy pom gốc:
-      1. thêm <parent> trỏ về pom gốc,
-      2. thay build-helper bằng dependency tới module analyzer,
-      3. bỏ phần indexer (indexer có module riêng).
+    pom.xml gốc (người 3) là một dự án đơn, không chia module, build mã nguồn
+    analyzer/ và indexer/ bằng build-helper. Module tìm kiếm làm cùng cách:
+    lấy thẳng ../analyzer và ../indexer, thêm highlighter/suggest và đóng gói
+    thành một jar chạy được (dịch vụ tìm kiếm + Indexer).
+    Giữ phiên bản Lucene và Jackson khớp với pom gốc.
   -->
   <groupId>edu.hust.search</groupId>
   <artifactId>search</artifactId>
@@ -21,7 +20,7 @@
     <maven.compiler.release>21</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <lucene.version>10.1.0</lucene.version>
-    <jackson.version>2.18.2</jackson.version>
+    <jackson.version>2.18.3</jackson.version>
     <junit.version>5.11.4</junit.version>
   </properties>
 

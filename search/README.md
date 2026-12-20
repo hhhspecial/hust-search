@@ -13,13 +13,13 @@ java -jar search/target/hust-search.jar    # mở dịch vụ tại http://127.0
 
 Web đặt `SEARCH_BASE_URL=http://127.0.0.1:9100`.
 
-**Tạm thời**: repo chưa có `pom.xml` gốc, nên `search/pom.xml` lấy thẳng mã nguồn `analyzer/` và `indexer/`. Jar vì thế chạy được cả Indexer:
+`pom.xml` gốc (người 3) là dự án đơn, không chia module. Vì vậy `search/pom.xml` cũng lấy thẳng mã nguồn `analyzer/` và `indexer/`, và jar chạy được cả Indexer:
 
 ```bash
 java -cp search/target/hust-search.jar edu.hust.search.indexer.Indexer data/pages.jsonl index
 ```
 
-Khi có pom gốc, thay phần `build-helper-maven-plugin` bằng dependency tới module `analyzer`.
+Lệnh này tương đương `mvn exec:java -Dexec.args="data/pages.jsonl index"` ở pom gốc.
 
 ### VnCoreNLP
 
