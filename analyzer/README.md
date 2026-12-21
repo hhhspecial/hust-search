@@ -26,7 +26,7 @@ The indexer accepts input JSONL and index directory as its first two arguments. 
 | `title_raw` | TextField | yes | NFC syllable text for phrase matching |
 | `body_raw` | TextField | yes | NFC syllable text for phrase matching |
 
-All indexed text uses the public `VietnameseLuceneAnalyzer` (whitespace tokenizer plus lowercase filter). Member 4 should instantiate that same class for query parsing so underscores in VnCoreNLP terms stay intact. Segment queries for `title`, `body` and `anchor` with `VietnameseText.segment()` first; query `*_raw` with the same Lucene analyzer, keeping query words separated by spaces for phrase matching. All returned text can be read from stored fields. Open the index with Lucene `FSDirectory.open(Path.of("index"))` and `DirectoryReader.open(directory)`.
+`title`, `body` and `anchor` use `VietnameseLuceneAnalyzer`, which keeps VnCoreNLP underscore-joined words intact. `title_raw` and `body_raw` use Lucene `StandardAnalyzer` via `HustIndexAnalyzer`; it separates punctuation from adjacent words and keeps syllables available for phrase queries. Member 4 must use `HustIndexAnalyzer.create()` for query parsing so each field gets the matching analyzer. Segment query text for `title`, `body` and `anchor` with `VietnameseText.segment()` first. For `*_raw`, send the original syllable query (for example, `"bổng, sinh"`) through the shared analyzer. All returned text can be read from stored fields. Open the index with Lucene `FSDirectory.open(Path.of("index"))` and `DirectoryReader.open(directory)`.
 
 The VnCoreNLP adapter normalizes source strings to Unicode NFC, starts one pipeline per index run, and reads segmented terms from the annotation output. The adapter intentionally fails with a clear error if the JAR/API is missing instead of silently producing an index with incorrect Vietnamese tokenization.
 
@@ -39,5 +39,11 @@ The supplied root `pages.jsonl` was checked as UTF-8 JSONL: all 241 records pars
 1. Use a known-good UTF-8 JSONL with two records and Vietnamese text; one record should have at least one anchor and one should have an empty anchor array.
 2. Supply the official VnCoreNLP 1.2 JAR and matching `models/`, then run the build and index commands above.
 3. Confirm the index command reports two indexed pages, and run it a second time. It should still contain two documents because indexing upserts by `url`.
-4. In the search module, open the directory with `DirectoryReader`, confirm both URLs exist and stored fields can be retrieved, then search a segmented term such as `học_bổng` using `VietnameseLuceneAnalyzer`. Check that the matching page is returned. Search a phrase on `body_raw` with terms segmented as syllables, e.g. `học bổng`, and verify the phrase query matches only the expected page.
+4. In the search module, open the directory with `DirectoryReader`, confirm both URLs exist and stored fields can be retrieved, then search a segmented term such as `học_bổng` using `HustIndexAnalyzer.create()`. Check that the matching page is returned. Search a phrase on `body_raw` containing punctuation, e.g. `"bổng, sinh"`, and verify punctuation does not prevent the expected phrase match.
 5. Test invalid JSON and a record without `url`; each run should fail with the offending input line number. Check stderr for the mojibake warning if the input contains suspicious UTF-8 artifacts.
+
+## Automated tests
+
+Run `mvn test`. `HustIndexAnalyzerTest` checks punctuation removal and underscore preservation. `IndexerIntegrationTest` loads the real VnCoreNLP runtime, indexes a temporary two-page fixture, reruns the build to check URL upserts, verifies a raw phrase with punctuation and checks malformed JSON line reporting. The integration tests are skipped if the VnCoreNLP JAR is unavailable.
+
+Verified on 2026-12-20 with VnCoreNLP 1.2 and its `wseg` model: `mvn test` passed all 4 tests (0 failures, 0 errors, 0 skipped). The separate full-data smoke run indexed all 241 records in root `pages.jsonl`.

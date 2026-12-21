@@ -16,7 +16,7 @@ crawler ──raw.jsonl + files──► processing ──pages.jsonl──► i
 |---|---|---|---|
 | `crawler/` | Scrapy: thu thập, robots.txt, cập nhật định kỳ | Người 1: ____ | 19/12 |
 | `processing/` | Lọc HTML, Tika, anchor text, đồng nghĩa, thống kê | Người 2: ____ | 21/12 |
-| `analyzer/`, `indexer/` | VnCoreNLP, lập chỉ mục Lucene | Người 3: ____ | 21/12 |
+| `analyzer/`, `indexer/` | VnCoreNLP word segmentation and Lucene indexing | Member 3 | 21/12 |
 | `search/` | Truy vấn, xếp hạng, gợi ý, sửa lỗi, phản hồi giả lập | Người 4: ____ | 24/12 |
 | `web/`, `eval/` | API, giao diện, đo MAP, gộp báo cáo và slide | Người 5: ____ | 25/12 |
 | `docs/` | Quy ước dữ liệu, dữ liệu mẫu, báo cáo | Cả nhóm | |
