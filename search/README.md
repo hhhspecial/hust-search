@@ -35,6 +35,7 @@ Nếu chỉ muốn thử khi chưa có VnCoreNLP, dùng `--segmenter=simple`. L�
 | `--synonyms-file=` | `data/synonyms.txt` | Từ điển đồng nghĩa. Không có tệp thì tắt tính năng |
 | `--synonyms=on\|off` | `off` | Giá trị mặc định khi request không ghi rõ |
 | `--prf=on\|off` | `off` | Giá trị mặc định khi request không ghi rõ |
+| `--fold=on\|off` | `on` | Tìm kiếm không dấu (xem bên dưới) |
 | `--prf-docs=` `--prf-terms=` `--prf-weight=` | `5` `5` `0.3` | Số tài liệu coi là liên quan, số từ thêm vào, trọng số của từ thêm |
 | `--host=` `--port=` | `127.0.0.1` `9100` | Địa chỉ dịch vụ |
 | `--vncorenlp=` | biến `VNCORENLP_JAR` | Đường dẫn jar VnCoreNLP |
@@ -50,7 +51,7 @@ Mặc định dùng cổng 9100 vì trên một số máy cổng 9000 đã bị 
 | `GET /explain?query=&url=` | Văn bản: truy vấn Lucene và `IndexSearcher.explain()` của tài liệu |
 | `GET /health` | Số tài liệu, số nhóm đồng nghĩa, cấu hình mặc định |
 
-`/search` và `/explain` nhận thêm `synonyms=0|1` và `prf=0|1`. Không truyền thì dùng giá trị mặc định khi khởi động. Tham số sai trả HTTP 400 kèm `{"error": "..."}`.
+`/search` và `/explain` nhận thêm `synonyms=0|1`, `prf=0|1` và `fold=0|1`. Không truyền thì dùng giá trị mặc định khi khởi động. Tham số sai trả HTTP 400 kèm `{"error": "..."}`.
 
 **`snippet` là HTML.** Văn bản đã được escape, từ khớp truy vấn bọc trong `<b>…</b>`. Web cần hiển thị bằng `innerHTML`, không dùng `textContent`.
 
@@ -89,8 +90,9 @@ Trên Windows, Java nhận tham số có dấu theo bảng mã cũ nên chữ b�
 | Tính năng | Cách làm |
 |---|---|
 | Văn bản tự do | Tách từ bằng VnCoreNLP. `BooleanQuery` SHOULD trên `title^3`, `anchor^2`, `body^1`. Xếp hạng BM25 |
-| Cụm `"..."` | Bắt buộc khớp (MUST). `PhraseQuery` trên `title_raw` và `body_raw` theo âm tiết, hoặc trên `title`, `anchor`, `body` theo từ. Nhánh theo từ cứu trường hợp `*_raw` dính dấu câu (`tập.`) |
-| Đoạn trích | `UnifiedHighlighter` trên `body_raw`. Khi bôi đậm, văn bản được phân tích lại theo chữ/số nên bỏ được dấu câu. `học_bổng` được bôi đậm thành cụm "học bổng" |
+| Cụm `"..."` | Bắt buộc khớp (MUST). `PhraseQuery` trên `title_raw` và `body_raw` theo âm tiết, hoặc trên `title`, `anchor`, `body` theo từ. Âm tiết lấy qua `HustIndexAnalyzer` của người 3 (StandardAnalyzer cho `*_raw`), nên dấu câu không chặn cụm |
+| Đoạn trích | `UnifiedHighlighter` trên `body_raw`, phân tích lại văn bản bằng StandardAnalyzer giống lúc lập chỉ mục. `học_bổng` được bôi đậm thành cụm "học bổng" |
+| Không dấu | Lúc khởi động, gom âm tiết của `title_raw`/`body_raw` theo dạng bỏ dấu (`hoc` → học, hóc…). Khi **cả câu** gõ không dấu, mỗi âm tiết được mở rộng thành các dạng có dấu (`SynonymQuery`), phải khớp đủ âm tiết, cộng điểm khi đứng liền nhau (`MultiPhraseQuery`). Chỉ cần một dấu là không mở rộng, nên điểm của truy vấn có dấu không đổi. Không cần thêm trường vào chỉ mục |
 | Gợi ý | `AnalyzingInfixSuggester` dựng trong bộ nhớ từ tiêu đề, có bỏ dấu: gõ `hoc b` vẫn ra "Học bổng …" |
 | Sửa lỗi | `DirectSpellChecker` (tối đa 2 phép sửa) cho từ không có trong chỉ mục. Hai từ lạ liền nhau được thử ghép trước, nên `hoc bong` thành "học bổng" |
 | Đồng nghĩa | `SynonymGraphFilter` lúc truy vấn. Mỗi dòng của `synonyms.txt` có dạng `ktx, ký túc xá` hoặc `a => b`. Mỗi vế được tách từ bằng VnCoreNLP để khớp với token trong chỉ mục |
@@ -100,4 +102,4 @@ Nếu lập chỉ mục lại thì phải khởi động lại dịch vụ, vì 
 
 ## Kiểm thử
 
-`mvn -f search/pom.xml test` chạy 13 kiểm thử trên chỉ mục trong bộ nhớ, cùng lược đồ với `Indexer`, với một bộ tách từ giả theo từ điển. Các kiểm thử bao gồm: xếp hạng, cụm từ, phân trang, đoạn trích, đồng nghĩa, phản hồi giả lập, sửa lỗi, gợi ý và explain.
+`mvn -f search/pom.xml test` chạy 16 kiểm thử trên chỉ mục trong bộ nhớ, cùng lược đồ với `Indexer`, với một bộ tách từ giả theo từ điển. Các kiểm thử bao gồm: xếp hạng, cụm từ, phân trang, đoạn trích, đồng nghĩa, phản hồi giả lập, sửa lỗi, gợi ý, không dấu và explain.

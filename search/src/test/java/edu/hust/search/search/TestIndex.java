@@ -1,6 +1,6 @@
 package edu.hust.search.search;
 
-import edu.hust.search.analyzer.VietnameseLuceneAnalyzer;
+import edu.hust.search.analyzer.HustIndexAnalyzer;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -49,7 +49,7 @@ final class TestIndex {
 
     static Directory build() throws IOException {
         Directory dir = new ByteBuffersDirectory();
-        try (IndexWriter writer = new IndexWriter(dir, new IndexWriterConfig(new VietnameseLuceneAnalyzer()))) {
+        try (IndexWriter writer = new IndexWriter(dir, new IndexWriterConfig(HustIndexAnalyzer.create()))) {
             for (Page p : PAGES) {
                 Document doc = new Document();
                 doc.add(new StringField("url", p.url(), Field.Store.YES));

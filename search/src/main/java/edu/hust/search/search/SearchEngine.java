@@ -1,5 +1,6 @@
 package edu.hust.search.search;
 
+import edu.hust.search.analyzer.HustIndexAnalyzer;
 import edu.hust.search.analyzer.VietnameseLuceneAnalyzer;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -15,7 +16,9 @@ import org.apache.lucene.search.BooleanQuery;
 import org.apache.lucene.search.BoostQuery;
 import org.apache.lucene.search.Explanation;
 import org.apache.lucene.search.IndexSearcher;
+import org.apache.lucene.search.MultiPhraseQuery;
 import org.apache.lucene.search.PhraseQuery;
+import org.apache.lucene.search.SynonymQuery;
 import org.apache.lucene.search.Query;
 import org.apache.lucene.search.ScoreDoc;
 import org.apache.lucene.search.TermQuery;
@@ -50,7 +53,10 @@ public final class SearchEngine implements AutoCloseable {
     private final SynonymDictionary synonyms;
     private final SearchOptions defaults;
     private final Analyzer plainAnalyzer = new VietnameseLuceneAnalyzer();
+    /** Analyzer theo trường của người 3: title_raw/body_raw dùng StandardAnalyzer. */
+    private final Analyzer fieldAnalyzer = HustIndexAnalyzer.create();
     private final Analyzer synonymAnalyzer;
+    private final FoldedVocabulary folded;
     private final Snippets snippets;
     private final SpellCorrector spell;
     private final TitleSuggester suggester;
@@ -80,6 +86,7 @@ public final class SearchEngine implements AutoCloseable {
         this.spell = new SpellCorrector(reader);
         this.suggester = new TitleSuggester(reader);
         this.prf = new PseudoRelevanceFeedback(searcher);
+        this.folded = new FoldedVocabulary(reader);
     }
 
     public SearchOptions defaults() { return defaults; }
@@ -169,11 +176,16 @@ public final class SearchEngine implements AutoCloseable {
                 root.add(q, BooleanClause.Occur.SHOULD);
                 hasClause = true;
             }
+            Query unaccented = options.fold() ? foldedFreeTextQuery(rawSyllables(uq.free())) : null;
+            if (unaccented != null) {
+                root.add(unaccented, BooleanClause.Occur.SHOULD);
+                hasClause = true;
+            }
         }
         for (String phrase : uq.phrases()) {
             List<String> words = TextUtil.tokens(segmenter.segment(phrase));
             tokens.addAll(words);
-            Query q = phraseQuery(TextUtil.syllables(phrase), words);
+            Query q = phraseQuery(phrase, words, options);
             if (q != null) {
                 root.add(q, BooleanClause.Occur.MUST);
                 hasClause = hasPhrase = true;
@@ -205,7 +217,13 @@ public final class SearchEngine implements AutoCloseable {
         return any ? fields.build() : null;
     }
 
-    private static Query phraseQuery(List<String> syllables, List<String> words) {
+    /** Âm tiết của câu truy vấn theo đúng analyzer của title_raw/body_raw (StandardAnalyzer). */
+    private List<String> rawSyllables(String text) {
+        return TextUtil.analyze(fieldAnalyzer, "body_raw", text);
+    }
+
+    private Query phraseQuery(String phrase, List<String> words, SearchOptions options) {
+        List<String> syllables = rawSyllables(phrase);
         if (syllables.isEmpty()) return null;
         BooleanQuery.Builder b = new BooleanQuery.Builder();
         String[] syl = syllables.toArray(String[]::new);
@@ -216,7 +234,46 @@ public final class SearchEngine implements AutoCloseable {
             for (int i = 0; i < FIELDS.length; i++)
                 b.add(new BoostQuery(new PhraseQuery(FIELDS[i], w), BOOSTS[i]), BooleanClause.Occur.SHOULD);
         }
+        if (options.fold() && folded.unaccentedQuery(syllables)) {
+            b.add(new BoostQuery(foldedPhrase("title_raw", syllables, 0), 3f), BooleanClause.Occur.SHOULD);
+            b.add(foldedPhrase("body_raw", syllables, 0), BooleanClause.Occur.SHOULD);
+        }
         return b.build();
+    }
+
+    /**
+     * Truy vấn không dấu: mỗi âm tiết gõ không dấu thành SynonymQuery của các dạng có dấu trong chỉ mục,
+     * cộng thêm điểm khi các âm tiết đứng liền nhau (MultiPhraseQuery). Chỉ tạo khi cả câu gõ không dấu,
+     * nên truy vấn có dấu (dù có âm tiết ASCII như "sinh" trong "sinh viên") giữ nguyên điểm.
+     */
+    private Query foldedFreeTextQuery(List<String> syllables) {
+        if (!folded.unaccentedQuery(syllables)) return null;
+        BooleanQuery.Builder b = new BooleanQuery.Builder();
+        String[] fields = {"title_raw", "body_raw"};
+        float[] boosts = {3f, 1f};
+        for (int f = 0; f < fields.length; f++) {
+            BooleanQuery.Builder words = new BooleanQuery.Builder();
+            for (String s : syllables) {
+                SynonymQuery.Builder syn = new SynonymQuery.Builder(fields[f]);
+                for (String v : folded.expand(s)) syn.addTerm(new Term(fields[f], v));
+                words.add(syn.build(), BooleanClause.Occur.SHOULD);
+            }
+            // Âm tiết lẻ như "hoc" khớp quá rộng (học tập, đại học...), nên đòi khớp đủ âm tiết:
+            // câu ngắn (<= 3 âm tiết) khớp hết, câu dài khớp ít nhất 75%.
+            int n = syllables.size();
+            words.setMinimumNumberShouldMatch(n <= 3 ? n : (int) Math.ceil(0.75 * n));
+            b.add(new BoostQuery(words.build(), boosts[f]), BooleanClause.Occur.SHOULD);
+            if (syllables.size() > 1)
+                b.add(new BoostQuery(foldedPhrase(fields[f], syllables, 1), boosts[f]), BooleanClause.Occur.SHOULD);
+        }
+        return b.build();
+    }
+
+    private Query foldedPhrase(String field, List<String> syllables, int slop) {
+        MultiPhraseQuery.Builder mp = new MultiPhraseQuery.Builder().setSlop(slop);
+        for (String s : syllables)
+            mp.add(folded.expand(s).stream().map(v -> new Term(field, v)).toArray(Term[]::new));
+        return mp.build();
     }
 
     @Override

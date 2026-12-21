@@ -8,23 +8,31 @@ package edu.hust.search.search;
  * @param prfDocs    số tài liệu đầu coi là liên quan
  * @param prfTerms   số từ thêm vào truy vấn
  * @param prfWeight  trọng số của phần từ mở rộng
+ * @param fold       tìm kiếm không dấu: "hoc bong" khớp "học bổng". Không ảnh hưởng truy vấn gõ có dấu
  */
-public record SearchOptions(boolean synonyms, boolean prf, int prfDocs, int prfTerms, float prfWeight) {
+public record SearchOptions(boolean synonyms, boolean prf, int prfDocs, int prfTerms, float prfWeight,
+                            boolean fold) {
 
-    public static final SearchOptions BASIC = new SearchOptions(false, false, 5, 5, 0.3f);
+    public static final SearchOptions BASIC = new SearchOptions(false, false, 5, 5, 0.3f, true);
 
     public SearchOptions withSynonyms(boolean on) {
-        return new SearchOptions(on, prf, prfDocs, prfTerms, prfWeight);
+        return new SearchOptions(on, prf, prfDocs, prfTerms, prfWeight, fold);
     }
 
     public SearchOptions withPrf(boolean on) {
-        return new SearchOptions(synonyms, on, prfDocs, prfTerms, prfWeight);
+        return new SearchOptions(synonyms, on, prfDocs, prfTerms, prfWeight, fold);
+    }
+
+    public SearchOptions withFold(boolean on) {
+        return new SearchOptions(synonyms, prf, prfDocs, prfTerms, prfWeight, on);
     }
 
     public String label() {
-        if (synonyms && prf) return "đồng nghĩa + phản hồi giả lập";
-        if (synonyms) return "đồng nghĩa";
-        if (prf) return "phản hồi giả lập";
-        return "cơ bản";
+        String base;
+        if (synonyms && prf) base = "đồng nghĩa + phản hồi giả lập";
+        else if (synonyms) base = "đồng nghĩa";
+        else if (prf) base = "phản hồi giả lập";
+        else base = "cơ bản";
+        return fold ? base : base + ", tắt không dấu";
     }
 }

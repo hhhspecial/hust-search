@@ -63,6 +63,33 @@ class SearchEngineTest {
     }
 
     @Test
+    void rawPhraseIgnoresPunctuation() throws Exception {
+        // "học tập. Hồ sơ": body_raw dùng StandardAnalyzer nên dấu chấm không chặn cụm.
+        SearchResponse r = engine.search("\"tập hồ sơ\"", 1, 10, BASIC);
+        assertEquals(List.of("https://ctsv.hust.edu.vn/a"), urls(r));
+    }
+
+    @Test
+    void unaccentedQueryMatchesAccentedText() throws Exception {
+        SearchResponse r = engine.search("hoc bong", 1, 10, BASIC);
+        assertEquals(List.of("https://ctsv.hust.edu.vn/a", "https://hust.edu.vn/d"), urls(r));
+        assertEquals("học bổng", r.didYouMean());
+        assertTrue(r.results().get(0).snippet().toLowerCase().contains("học bổng</b>"), r.results().get(0).snippet());
+        assertFalse(r.results().get(0).snippet().contains("<b>học</b> tập"), r.results().get(0).snippet());
+        assertEquals(0, engine.search("hoc bong", 1, 10, BASIC.withFold(false)).total());
+        assertEquals(List.of("https://soict.hust.edu.vn/b"), urls(engine.search("\"lich thi\"", 1, 10, BASIC)));
+        assertEquals(List.of("https://hust.edu.vn/c"), urls(engine.search("ky tuc xa", 1, 3, BASIC)).subList(0, 1));
+    }
+
+    @Test
+    void accentedQueryIsNotFolded() throws Exception {
+        // Có một dấu là coi như gõ có dấu: không mở rộng, điểm giữ như khi tắt fold.
+        SearchResponse on = engine.search("sinh viên", 1, 10, BASIC);
+        SearchResponse off = engine.search("sinh viên", 1, 10, BASIC.withFold(false));
+        assertEquals(off, on);
+    }
+
+    @Test
     void pagingIsStableAndTotalIsExact() throws Exception {
         SearchResponse all = engine.search("sinh viên", 1, 100, BASIC);
         assertEquals(4, all.total());

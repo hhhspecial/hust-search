@@ -50,6 +50,20 @@ final class TextUtil {
         return words(nfc(text).toLowerCase(Locale.ROOT).replace('_', ' '));
     }
 
+    /** Các token mà analyzer sinh ra cho một trường, dùng để truy vấn khớp đúng cách chỉ mục đã phân tích. */
+    static List<String> analyze(org.apache.lucene.analysis.Analyzer analyzer, String field, String text) {
+        List<String> out = new ArrayList<>();
+        try (org.apache.lucene.analysis.TokenStream ts = analyzer.tokenStream(field, nfc(text))) {
+            var term = ts.addAttribute(org.apache.lucene.analysis.tokenattributes.CharTermAttribute.class);
+            ts.reset();
+            while (ts.incrementToken()) out.add(term.toString());
+            ts.end();
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+        return out;
+    }
+
     /** Hư từ tiếng Việt thường gặp, bỏ qua khi chọn từ mở rộng cho phản hồi giả lập. */
     static final Set<String> STOPWORDS = Set.of(
             "của", "và", "các", "là", "được", "cho", "có", "trong", "với", "những", "này", "đã",

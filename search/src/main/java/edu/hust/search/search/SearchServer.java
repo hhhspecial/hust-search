@@ -32,12 +32,13 @@ import java.util.concurrent.Executors;
  *   --synonyms=on|off              mặc định khi request không ghi rõ (mặc định off)
  *   --prf=on|off                   mặc định khi request không ghi rõ (mặc định off)
  *   --prf-docs=5 --prf-terms=5 --prf-weight=0.3
+ *   --fold=on|off                  tìm kiếm không dấu (mặc định on)
  *   --segmenter=vncorenlp|simple   simple chỉ dùng thử khi chưa có VnCoreNLP
  *   --vncorenlp=đường/dẫn/VnCoreNLP-1.2.jar  (mặc định lấy biến VNCORENLP_JAR)
  *   --host=127.0.0.1 --port=9100
  * </pre>
  *
- * HTTP: GET /search?query=&page=1&size=10[&synonyms=0|1][&prf=0|1], GET /suggest?prefix=,
+ * HTTP: GET /search?query=&page=1&size=10[&synonyms=0|1][&prf=0|1][&fold=0|1], GET /suggest?prefix=,
  * GET /explain?query=&url=[&synonyms=][&prf=], GET /health.
  */
 public final class SearchServer {
@@ -97,13 +98,14 @@ public final class SearchServer {
         return new SearchOptions(
                 bool(args.get("synonyms", "off")), bool(args.get("prf", "off")),
                 args.integer("prf-docs", 5), args.integer("prf-terms", 5),
-                Float.parseFloat(args.get("prf-weight", "0.3")));
+                Float.parseFloat(args.get("prf-weight", "0.3")), bool(args.get("fold", "on")));
     }
 
     static SearchOptions options(SearchOptions defaults, Map<String, String> params) {
         SearchOptions o = defaults;
         if (params.containsKey("synonyms")) o = o.withSynonyms(bool(params.get("synonyms")));
         if (params.containsKey("prf")) o = o.withPrf(bool(params.get("prf")));
+        if (params.containsKey("fold")) o = o.withFold(bool(params.get("fold")));
         return o;
     }
 
