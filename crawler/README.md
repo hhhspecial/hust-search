@@ -29,7 +29,7 @@ Mẫu 20 dòng: `docs/sample/raw.jsonl`.
 - Tệp lớn hơn 20 MB bị bỏ qua và ghi log.
 - `csv.hust.edu.vn` bị loại (`DENY_HOSTS` trong `spiders/hust_spider.py`) vì `robots.txt` của nó trả HTTP 500.
 - Một số miền trả 429 khi bị crawl nhanh; tốc độ đã giảm (1 giây, 2 luồng mỗi miền) nhưng vẫn còn một số yêu cầu bị bỏ.
-- Dữ liệu lệch về `library.hust.edu.vn` khi crawl theo chiều rộng (khoảng 56% ở lần chạy 1.500 bản ghi).
+- Dữ liệu có thể lệch về miền có nhiều trang: `library.hust.edu.vn` chiếm khoảng 56% ở lần chạy 1.500 bản ghi. Scrapy mặc định dùng hàng đợi LIFO (gần với duyệt theo chiều sâu).
 
 ## Thay đổi trong `docs/contract.md` (cần cả nhóm biết)
 So với bản nháp ngày 17/12, ba mục đã được làm rõ:
