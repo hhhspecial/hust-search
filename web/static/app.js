@@ -19,6 +19,21 @@ function link(text, href, className = "link") {
   return node;
 }
 
+function renderSnippet(snippet) {
+  // Parse entities in an inert template. Only copy text and Lucene's bold highlights.
+  const template = document.createElement("template");
+  template.innerHTML = snippet;
+  const paragraph = document.createElement("p");
+  for (const node of template.content.childNodes) {
+    if (node.nodeType === Node.TEXT_NODE) {
+      paragraph.append(node.textContent);
+    } else if (node.nodeName === "B") {
+      paragraph.append(element("b", node.textContent));
+    }
+  }
+  return paragraph;
+}
+
 function queryUrl(query, page = 1) {
   return "/?" + new URLSearchParams({query, page});
 }
@@ -118,7 +133,7 @@ async function showResults() {
     const title = link(hit.title || hit.url, hit.url);
     title.rel = "noopener noreferrer";
     title.target = "_blank";
-    article.append(element("small", hit.url), title, element("p", hit.snippet));
+    article.append(element("small", hit.url), title, renderSnippet(hit.snippet));
     area.append(article);
   }
   const pages = Math.ceil(data.total / size);
