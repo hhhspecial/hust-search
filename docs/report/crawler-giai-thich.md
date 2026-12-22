@@ -111,7 +111,7 @@ Ví dụ: `svbk.hust.edu.vn` trả lỗi 429 (Too Many Requests) khi crawl ở 0
 3. Nếu là html: `_extract_links` lấy mọi `<a href>`, chuẩn hóa, lọc bằng `in_scope`, bỏ cặp (url, anchor) trùng. Anchor lấy theo thứ tự: chữ trong thẻ, rồi `title`, rồi `alt` của ảnh. Mỗi liên kết thành một `scrapy.Request` mới. Liên kết tới pdf, doc, docx có `priority=10` để được tải sớm.
 4. Tạo item. Trường `_body` mang nội dung tải về sang pipeline. Pipeline bỏ trường này trước khi ghi.
 
-Ví dụ: trang `https://library.hust.edu.vn` có thẻ:
+Ví dụ (giả sử, HTML viết minh họa; `links` đầu ra lấy từ mẫu thật): trang `https://library.hust.edu.vn` có thẻ:
 ```html
 <a href="/vi/node/1619">https://library.hust.edu.vn/vi/node/1619</a>
 <a href="/vi/"><img src="logo.png"></a>
@@ -169,7 +169,9 @@ Ví dụ:
 ```
 Hai lần cho **cùng** hash, nên status là `unchanged`. Nếu đổi `Xin chao` thành `Tam biet`, hash khác, nên status là `updated`.
 
-Kết quả đo: sau khi chuẩn hóa, crawl lại cho 95,8% trang `unchanged`.
+Kết quả đo:
+- Crawl lại ngay sau đó 150 trang: 136 `unchanged`, 6 `updated` (95,8% trên 142 trang đã có từ trước).
+- Lần chạy 21/12, so với 18/12: 3.446 `unchanged`, 1.608 `updated` (68% trên 5.054 trang). Chưa phân tích bao nhiêu trang trong 1.608 thực sự đổi nội dung sau 3 ngày (tin tức, lịch) và bao nhiêu là phần động chưa được chuẩn hóa.
 
 Chi tiết kỹ thuật: comment nằm ngoài thẻ `<html>` không có phần tử cha. Gọi `drop_tree()` trên nó gây `AssertionError` và làm mất 596 trang ở lần crawl đầu tiên. Code bỏ qua phần tử không có cha.
 
@@ -230,7 +232,17 @@ Từ dòng này, `links.jsonl` có:
 
 File chỉ dùng ký tự ASCII. `cmd` đọc sai comment UTF-8 tiếng Việt và làm hỏng lệnh.
 
-Task `HustSearchCrawler`: 02:00 hằng ngày, chạy bù nếu máy tắt lúc đó (`StartWhenAvailable`), tối đa 5 giờ. Lần chạy ngày 18/12 bắt đầu 02:00, dừng 06:01 do hết 4 giờ, có 11.581 bản ghi.
+Task `HustSearchCrawler`: 02:00 hằng ngày, chạy bù nếu máy tắt lúc đó (`StartWhenAvailable`), tối đa 5 giờ.
+
+Các lần chạy theo log `crawler/logs/`:
+
+| Ngày | Chạy | Kết thúc |
+|---|---|---|
+| 18/12 | 02:00 đến 06:01 | dừng do hết 4 giờ |
+| 19/12 | không có log | không chạy (nguyên nhân chưa rõ) |
+| 20/12 | 14:59 đến 19:14 | log dừng đột ngột, không có dòng "Spider closed" (nguyên nhân chưa rõ) |
+| 21/12 | 08:05 đến 12:08 (chạy bù) | dừng do hết 4 giờ, 12.008 item |
+| 22/12 | chưa có log (lúc kiểm tra 14:31) | |
 
 ### 3.8 `tests/test_crawler.py`: 22 unit test
 
@@ -272,8 +284,8 @@ Lần chạy có thể dừng sớm (hết 4 giờ, bị ngắt). Không gặp l
 **Vì sao hash của HTML không bằng SHA-256 của tệp trong `data/files/`?**
 Hash tính trên HTML đã chuẩn hóa, còn tệp lưu là bản gốc để Người 2 có đủ dữ liệu. Hash chỉ dùng để so một url giữa các lần crawl.
 
-**Vì sao số tệp trong `files/` (11.657) nhiều hơn số bản ghi (11.581)?**
-Khi trang `updated`, tệp mới có tên theo hash mới. Tệp cũ không bị xóa. Ngược lại, hai url có nội dung giống hệt dùng chung một tệp.
+**Vì sao số tệp trong `files/` không bằng số bản ghi?**
+Khi trang `updated`, tệp mới có tên theo hash mới và tệp cũ không bị xóa, nên số tệp tăng. Hai url có nội dung giống hệt dùng chung một tệp, nên số tệp giảm. Ngày 18/12: 11.657 tệp cho 11.581 bản ghi. Ngày 22/12 số tệp ít hơn hẳn vì tệp bị xóa (xem H17).
 
 **Scrapy đã loại request trùng, sao pipeline còn `DropItem` url trùng?**
 Scrapy loại trùng theo url *request*. Hai url khác nhau có thể chuyển hướng về cùng một url cuối (ví dụ `http://x` và `https://x/`). Sau khi chuẩn hóa url cuối, chúng trùng nhau, nên pipeline giữ bản đầu tiên.
@@ -310,7 +322,7 @@ Có: tuân thủ `robots.txt`, User-Agent tự giới thiệu, delay 1 giây, 2 
 RFC 9309 coi lỗi 5xx là cấm toàn bộ, còn Scrapy mặc định cho phép. Nhóm chọn cách an toàn: loại cả miền bằng `DENY_HOSTS`.
 
 **H6. Làm sao biết trang đã thay đổi?**
-So SHA-256 của nội dung đã chuẩn hóa với lần trước. Chuẩn hóa bỏ các phần đổi mỗi lần tải. Kết quả: 95,8% trang `unchanged` khi crawl lại.
+So SHA-256 của nội dung đã chuẩn hóa với lần trước. Chuẩn hóa bỏ các phần đổi mỗi lần tải. Kết quả: crawl lại ngay sau đó cho 95,8% `unchanged` (142 trang). Sau 3 ngày (21/12 so với 18/12) chỉ còn 68% (5.054 trang). Phần chênh lệch chưa được phân tích: có thể là trang đổi thật, có thể là phần động chưa được xử lý.
 
 **H7. Sao không dùng `Last-Modified` / `ETag` để khỏi tải lại?**
 Crawler chưa làm việc này. Mỗi lần chạy vẫn tải lại mọi trang. Đây là hướng cải tiến: gửi `If-Modified-Since` / `If-None-Match` để tiết kiệm băng thông. Nhiều trang động không trả các header này đúng, nên vẫn cần hash để kiểm tra.
@@ -334,10 +346,13 @@ Pipeline giữ mọi bản ghi trong một dict. Với 11.581 bản ghi thì ch�
 22 unit test cho chuẩn hóa url, phạm vi, hash, và pipeline (upsert, checkpoint, dòng hỏng, trùng url, ghi nguyên tử). Ngoài ra có các lần crawl thật: mẫu 20 trang, đo ổn định hash với 150 trang, và crawl đầy đủ theo lịch.
 
 **H14. Dữ liệu thu được bao nhiêu?**
-Lần chạy theo lịch ngày 18/12: 11.581 bản ghi (html 10.197, pdf 1.313, docx 42, doc 29), 44 miền, 828.811 liên kết, khoảng 3,9 GB.
+Tính đến 21/12: `raw.jsonl` có 18.535 bản ghi (html 16.777, pdf 1.617, docx 84, doc 57). Riêng lần chạy 21/12 tải 12.008 item trong 4 giờ. Ngày 18/12 `data/` nặng 3,9 GB.
 
 **H15. Vì sao không commit dữ liệu lên git?**
-Quy tắc 6 của nhóm: không commit dữ liệu, chỉ mục, model, mà chia sẻ qua Drive. `data/` nặng 3,9 GB và thay đổi mỗi ngày.
+Quy tắc 6 của nhóm: không commit dữ liệu, chỉ mục, model, mà chia sẻ qua Drive. `data/` nặng vài GB (3,9 GB ngày 18/12) và thay đổi mỗi ngày.
 
 **H16. Hạn chế lớn nhất hiện tại là gì?**
-Lỗi 429 làm mất một số trang. Mỗi lần chạy tải lại toàn bộ (chưa có conditional GET). Không chạy JavaScript. Toàn bộ bản ghi nằm trong bộ nhớ. Dữ liệu có thể lệch về miền có nhiều trang.
+Lỗi 429 làm mất một số trang. Mỗi lần chạy tải lại toàn bộ (chưa có conditional GET). Không chạy JavaScript. Toàn bộ bản ghi nằm trong bộ nhớ. Dữ liệu có thể lệch về miền có nhiều trang. Lịch chạy phụ thuộc máy cá nhân đang bật.
+
+**H17. Nếu tệp trong `data/files/` bị xóa thì sao?**
+Ngày 22/12 phát hiện 6.505 dòng crawl ngày 17–18/12 trỏ tới tệp không còn trong `data/files/`. Tệp cũ nhất còn lại có thời điểm 20/12 15:00. Code crawler chỉ xóa `files/*.tmp`, nên tệp bị xóa từ bên ngoài (chưa rõ do ai hoặc do gì). Trang nào được crawl lại sẽ tự có tệp, vì pipeline ghi tệp khi tệp chưa tồn tại. Trang không được gặp lại vẫn trỏ tới tệp thiếu. Cải tiến: kiểm tra tệp khi `open_spider` và coi dòng thiếu tệp như chưa crawl.
