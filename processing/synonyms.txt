@@ -1,0 +1,8 @@
+ktx, ký túc xá
+sv, sinh viên
+gv, giảng viên
+ctsv, công tác sinh viên
+đhbk, đại học bách khoa
+hk, học kỳ
+học bổng, hỗ trợ tài chính
+tốt nghiệp, ra trường
