@@ -53,9 +53,52 @@ class IndexerIntegrationTest {
         Path jar = Path.of(System.getenv().getOrDefault("VNCORENLP_JAR", "VnCoreNLP-1.2.jar"));
         assumeTrue(Files.isRegularFile(jar), "VnCoreNLP runtime required for indexer integration tests");
         Path input = temp.resolve("bad.jsonl");
-        Files.writeString(input, "{\"url\":\"https://hust.test/valid\"}\n{bad json}\n", StandardCharsets.UTF_8);
+        Files.writeString(input, "{\"url\":\"https://hust.test/valid\",\"body\":\"a\"}\n{bad json}\n", StandardCharsets.UTF_8);
         var error = assertThrows(IllegalArgumentException.class,
                 () -> Indexer.build(input, temp.resolve("bad-index"), jar));
         assertTrue(error.getMessage().contains("line 2"));
+        try (var directory = FSDirectory.open(temp.resolve("bad-index"))) {
+            assertFalse(DirectoryReader.indexExists(directory), "a failed run must not commit a partial index");
+        }
+    }
+
+    @Test
+    void submissionArrayIndexesTheSameFieldsAsPagesJsonl() throws Exception {
+        Path jar = Path.of(System.getenv().getOrDefault("VNCORENLP_JAR", "VnCoreNLP-1.2.jar"));
+        assumeTrue(Files.isRegularFile(jar), "VnCoreNLP runtime required for indexer integration tests");
+        Path pages = temp.resolve("pages.jsonl"), submission = temp.resolve("submission.json");
+        Files.writeString(pages, """
+                {"url":"https://hust.test/a","title":"Học bổng","body":"Thông báo học bổng.","anchor":["Học bổng","Sinh viên"]}
+                {"url":"https://hust.test/b","title":"Lịch thi","body":"Lịch thi cuối kỳ.","anchor":[]}
+                """);
+        Files.writeString(submission, """
+                [
+                  {"url":"https://hust.test/a","title":"Học bổng","content":"Thông báo học bổng.","anchor":null,"desc":"Học bổng\\nSinh viên"},
+                  {"url":"https://hust.test/b","title":"Lịch thi","content":"Lịch thi cuối kỳ.","desc":""}
+                ]
+                """);
+        Path fromPages = temp.resolve("i1"), fromSubmission = temp.resolve("i2");
+        assertEquals(2, Indexer.build(pages, fromPages, jar));
+        assertEquals(2, Indexer.build(submission, fromSubmission, jar));
+        try (var d1 = FSDirectory.open(fromPages); var r1 = DirectoryReader.open(d1);
+             var d2 = FSDirectory.open(fromSubmission); var r2 = DirectoryReader.open(d2)) {
+            assertEquals("học_bổng sinh_viên", r2.storedFields().document(0).get("anchor"));
+            for (int i = 0; i < 2; i++) for (String f : new String[]{"url", "title", "body", "anchor", "title_raw", "body_raw"})
+                assertEquals(r1.storedFields().document(i).get(f), r2.storedFields().document(i).get(f), f);
+        }
+    }
+
+    @Test
+    void badSubmissionRecordsReportTheirPosition() throws Exception {
+        Path jar = Path.of(System.getenv().getOrDefault("VNCORENLP_JAR", "VnCoreNLP-1.2.jar"));
+        assumeTrue(Files.isRegularFile(jar), "VnCoreNLP runtime required for indexer integration tests");
+        String ok = "{\"url\":\"https://hust.test/a\",\"content\":\"a\"}";
+        for (String second : new String[]{"{\"content\":\"a\"}", "{\"url\":\"https://hust.test/b\",\"content\":null}", "{bad", "5"}) {
+            Path input = temp.resolve("bad.json");
+            Files.writeString(input, "[" + ok + "," + second + "]");
+            var error = assertThrows(IllegalArgumentException.class,
+                    () -> Indexer.build(input, temp.resolve("bad-array"), jar), second);
+            assertTrue(error.getMessage().contains("record 2"), error.getMessage());
+        }
     }
 }

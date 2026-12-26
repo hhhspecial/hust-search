@@ -13,3 +13,5 @@ __pycache__/
 .vscode/
 .DS_Store
 VnCoreNLP-1.2.jar
+tailieu/
+/submission.json
